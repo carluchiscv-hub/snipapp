@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SnipApp">
+<meta name="description" content="Agenda de turnos para peluquería">
+<link rel="manifest" href="manifest.json">
+<title>SnipApp — Agenda de peluquería</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --brand: #1a1a2e;
+    --brand-mid: #16213e;
+    --accent: #e94560;
+    --accent-soft: rgba(233,69,96,0.12);
+    --gold: #c9a84c;
+    --bg: #f7f5f2;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --text-2: #6b6b7a;
+    --text-3: #a0a0b0;
+    --border: rgba(0,0,0,0.08);
+    --border-2: rgba(0,0,0,0.14);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+    background: var(--bg);
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--brand);
+    padding: 52px 20px 16px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .header-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-title span { color: var(--accent); }
+
+  .header-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .notif-btn {
+    position: relative;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: white;
+    font-size: 18px;
+  }
+
+  .notif-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: var(--accent);
+    color: white;
+    font-size: 9px;
+    font-weight: 600;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--brand);
+  }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    background: var(--card);
+    border-top: 0.5px solid var(--border);
+    padding: 6px 0 env(safe-area-inset-bottom, 6px);
+    flex-shrink: 0;
+    order: 10;
+  }
+
+  .nav-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    color: var(--text-3);
+    font-size: 10px;
+    font-family: 'DM Sans', sans-serif;
+    transition: color 0.15s;
+  }
+
+  .nav-btn i { font-size: 22px; }
+
+  .nav-btn.active { color: var(--accent); }
+
+  /* SCREENS */
+  .screens {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: 16px;
+    display: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .screen.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 16px 0 8px;
+  }
+
+  .section-label:first-child { margin-top: 0; }
+
+  /* STATS BAR */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .stat-box {
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-n { font-size: 24px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-l { font-size: 10px; color: var(--text-3); margin-top: 4px; font-weight: 500; }
+
+  /* TODAY BANNER */
+  .today-banner {
+    background: var(--brand);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .tb-left p:first-child { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .tb-left p:last-child { font-size: 16px; font-weight: 600; color: white; margin-top: 3px; }
+  .tb-right { text-align: right; }
+  .tb-right p:first-child { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .tb-right p:last-child { font-size: 14px; font-weight: 500; color: var(--accent); margin-top: 3px; }
+
+  /* TURNO CARD */
+  .tcard {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    padding: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tcard:active { box-shadow: var(--shadow); }
+
+  .tcard-top { display: flex; align-items: flex-start; gap: 12px; }
+
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; flex-shrink: 0;
+  }
+
+  .tcard-info { flex: 1; min-width: 0; }
+
+  .tcard-name { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .tcard-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+
+  .pill {
+    font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 20px; flex-shrink: 0;
+  }
+
+  .pill-ok { background: #e8f5e9; color: #2e7d32; }
+  .pill-pend { background: #fff8e1; color: #f57f17; }
+  .pill-cancel { background: #ffebee; color: #c62828; }
+
+  .tcard-addr {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 0.5px solid var(--border);
+    font-size: 12px; color: var(--text-2);
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .tcard-nota {
+    margin-top: 6px; font-size: 12px; color: var(--text-3);
+    display: flex; align-items: flex-start; gap: 5px; font-style: italic;
+  }
+
+  /* MODAL */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+
+  .overlay.open { display: flex; }
+
+  .sheet {
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    padding: 0 20px 32px;
+    width: 100%; max-width: 430px;
+    max-height: 92vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--border-2);
+    border-radius: 2px;
+    margin: 14px auto 20px;
+  }
+
+  .sheet h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+
+  .field { margin-bottom: 14px; }
+
+  .field label {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600; color: var(--text-2);
+    margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+
+  .field textarea { resize: none; line-height: 1.5; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn-red {
+    width: 100%; background: var(--accent); color: white;
+    border: none; border-radius: var(--radius-sm);
+    padding: 14px; font-size: 15px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; margin-top: 4px;
+  }
+
+  .btn-ghost {
+    width: 100%; background: none; color: var(--text-2);
+    border: 1px solid var(--border-2); border-radius: var(--radius-sm);
+    padding: 13px; font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; margin-top: 8px;
+  }
+
+  .btn-danger {
+    width: 100%; background: #ffebee; color: #c62828;
+    border: none; border-radius: var(--radius-sm);
+    padding: 13px; font-size: 15px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; margin-top: 8px;
+  }
+
+  /* MAP PREVIEW */
+  .map-preview {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; width: 100%; height: 110px;
+    background: #e3f2fd; border-radius: var(--radius-sm);
+    color: #1565c0; font-weight: 600; font-size: 14px;
+    text-decoration: none; margin-top: 10px;
+    border: 1px solid #bbdefb;
+  }
+
+  .map-preview i { font-size: 32px; }
+  .map-preview small { font-size: 11px; opacity: 0.7; font-weight: 400; }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    right: calc(50% - 215px + 16px);
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white; border: none;
+    font-size: 26px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(233,69,96,0.4);
+    z-index: 50;
+    transition: transform 0.15s;
+  }
+
+  .fab:active { transform: scale(0.92); }
+
+  /* NOTIF */
+  .ncard {
+    background: var(--card); border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    padding: 14px; margin-bottom: 10px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+
+  .nicon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+
+  .n-body { flex: 1; }
+  .n-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .n-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .n-time { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+  .n-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 5px; }
+
+  /* CONFIG TOGGLES */
+  .toggle-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .toggle-item:last-child { border-bottom: none; }
+
+  .toggle-left { flex: 1; }
+  .toggle-main { font-size: 14px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 7px; }
+  .toggle-sub-text { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  .tog {
+    width: 44px; height: 26px;
+    background: var(--border-2); border-radius: 13px;
+    position: relative; cursor: pointer; border: none;
+    transition: background 0.2s; flex-shrink: 0;
+  }
+
+  .tog.on { background: var(--accent); }
+
+  .tog::after {
+    content: ''; position: absolute;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: white; top: 3px; left: 3px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+
+  .tog.on::after { transform: translateX(18px); }
+
+  /* TOAST */
+  .toast {
+    display: none; position: fixed;
+    bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: var(--brand); color: white;
+    padding: 11px 22px; border-radius: 24px;
+    font-size: 13px; font-weight: 500;
+    z-index: 500; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center; padding: 48px 20px;
+    color: var(--text-3);
+  }
+
+  .empty i { font-size: 48px; opacity: 0.3; }
+  .empty p { margin-top: 12px; font-size: 14px; }
+
+  /* DETAIL HEADER */
+  .detail-av-wrap {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+  }
+
+  .detail-av {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 600; flex-shrink: 0;
+  }
+
+  /* SEARCH */
+  .search-wrap {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card); border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    padding: 0 12px; margin-bottom: 12px;
+  }
+
+  .search-wrap i { font-size: 18px; color: var(--text-3); flex-shrink: 0; }
+
+  .search-wrap input {
+    flex: 1; border: none; background: none;
+    padding: 11px 0; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; color: var(--text);
+    outline: none;
+  }
+
+  /* FILTER PILLS */
+  .filter-row {
+    display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+
+  .fpill {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border-2); background: var(--card);
+    color: var(--text-2); white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .fpill.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    background: var(--brand);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .install-banner i { font-size: 28px; color: var(--gold); flex-shrink: 0; }
+  .install-banner-text { flex: 1; }
+  .install-banner-text p:first-child { font-size: 13px; font-weight: 600; color: white; }
+  .install-banner-text p:last-child { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .install-btn {
+    background: var(--accent); color: white; border: none;
+    border-radius: var(--radius-sm); padding: 8px 14px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; white-space: nowrap; flex-shrink: 0;
+  }
+
+  @media (max-width: 380px) {
+    .fab { right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="header">
+    <div>
+      <div class="header-title">✂ Snip<span>App</span></div>
+      <div class="header-sub" id="header-sub">Cargando...</div>
+    </div>
+    <div class="header-right">
+      <button class="notif-btn" onclick="goTab('notif')" aria-label="Notificaciones">
+        <i class="ti ti-bell"></i>
+        <span class="notif-badge" id="notif-badge" style="display:none">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="screens">
+
+    <!-- INICIO -->
+    <div class="screen active" id="s-inicio">
+      <div class="today-banner" id="today-banner">
+        <div class="tb-left">
+          <p id="today-date">Hoy</p>
+          <p id="today-count">Cargando...</p>
+        </div>
+        <div class="tb-right">
+          <p>Próximo turno</p>
+          <p id="proximo-turno">—</p>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-n" id="st-hoy">0</div>
+          <div class="stat-l">Hoy</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-n" id="st-semana">0</div>
+          <div class="stat-l">Semana</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-n" id="st-pend">0</div>
+          <div class="stat-l">Pendientes</div>
+        </div>
+      </div>
+
+      <div class="section-label">Turnos de hoy</div>
+      <div id="lista-hoy"></div>
+    </div>
+
+    <!-- TURNOS -->
+    <div class="screen" id="s-turnos">
+      <div class="search-wrap">
+        <i class="ti ti-search" aria-hidden="true"></i>
+        <input type="search" placeholder="Buscar cliente..." id="search-input" oninput="renderTurnos()" autocomplete="off">
+      </div>
+      <div class="filter-row">
+        <button class="fpill active" onclick="setFilter('todos',this)">Todos</button>
+        <button class="fpill" onclick="setFilter('confirmado',this)">Confirmados</button>
+        <button class="fpill" onclick="setFilter('pendiente',this)">Pendientes</button>
+        <button class="fpill" onclick="setFilter('cancelado',this)">Cancelados</button>
+      </div>
+      <div id="lista-turnos"></div>
+    </div>
+
+    <!-- NOTIFICACIONES -->
+    <div class="screen" id="s-notif">
+      <div id="lista-notif"></div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="screen" id="s-config">
+      <div class="section-label">Instalación en celular</div>
+      <div id="install-section"></div>
+
+      <div class="section-label">Notificaciones</div>
+      <div class="card">
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="toggle-main"><i class="ti ti-device-mobile-vibration" aria-hidden="true"></i> Notificación en la app</div>
+            <div class="toggle-sub-text">Avisos dentro de SnipApp</div>
+          </div>
+          <button class="tog on" id="tog-app" onclick="toggleCfg('notif_app',this)"></button>
+        </div>
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="toggle-main"><i class="ti ti-mail" aria-hidden="true"></i> Recordatorio por mail</div>
+            <div class="toggle-sub-text">Se muestra el mail al guardar</div>
+          </div>
+          <button class="tog on" id="tog-mail" onclick="toggleCfg('notif_mail',this)"></button>
+        </div>
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="toggle-main"><i class="ti ti-clock" aria-hidden="true"></i> Recordatorio 1 hora antes</div>
+          </div>
+          <button class="tog on" id="tog-1h" onclick="toggleCfg('notif_1h',this)"></button>
+        </div>
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="toggle-main"><i class="ti ti-calendar-event" aria-hidden="true"></i> Recordatorio 1 día antes</div>
+          </div>
+          <button class="tog" id="tog-1d" onclick="toggleCfg('notif_1d',this)"></button>
+        </div>
+      </div>
+
+      <div class="section-label">Mi peluquería</div>
+      <div class="card">
+        <div class="field">
+          <label><i class="ti ti-scissors" aria-hidden="true"></i> Nombre del local</label>
+          <input type="text" id="cfg-nombre" placeholder="Ej: Peluquería La Tijera">
+        </div>
+        <div class="field">
+          <label><i class="ti ti-mail" aria-hidden="true"></i> Email para avisos</label>
+          <input type="email" id="cfg-email" placeholder="tu@mail.com">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label><i class="ti ti-map-pin" aria-hidden="true"></i> Dirección del local</label>
+          <input type="text" id="cfg-dir" placeholder="Av. Corrientes 1234, CABA">
+        </div>
+      </div>
+      <button class="btn-red" onclick="saveConfig()">Guardar configuración</button>
+
+      <div class="section-label" style="margin-top:20px">Datos</div>
+      <div class="card">
+        <div style="font-size:13px;color:var(--text-2);line-height:1.6">
+          Todos los turnos se guardan en este dispositivo.<br>
+          <span id="total-guardados"></span>
+        </div>
+      </div>
+      <button class="btn-danger" onclick="borrarTodo()">Borrar todos los turnos</button>
+    </div>
+
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" id="nb-inicio" onclick="goTab('inicio')">
+      <i class="ti ti-home" aria-hidden="true"></i> Inicio
+    </button>
+    <button class="nav-btn" id="nb-turnos" onclick="goTab('turnos')">
+      <i class="ti ti-calendar" aria-hidden="true"></i> Turnos
+    </button>
+    <button class="nav-btn" id="nb-notif" onclick="goTab('notif')">
+      <i class="ti ti-bell" aria-hidden="true"></i> Avisos
+    </button>
+    <button class="nav-btn" id="nb-config" onclick="goTab('config')">
+      <i class="ti ti-settings" aria-hidden="true"></i> Config
+    </button>
+  </nav>
+
+  <button class="fab" id="fab-btn" onclick="abrirNuevo()" aria-label="Nuevo turno">
+    <i class="ti ti-plus" aria-hidden="true"></i>
+  </button>
+
+</div>
+
+<!-- MODAL NUEVO/EDITAR TURNO -->
+<div class="overlay" id="ov-nuevo">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="form-title">Nuevo turno</h2>
+    <input type="hidden" id="edit-id">
+    <div class="field">
+      <label><i class="ti ti-user" aria-hidden="true"></i> Nombre del cliente</label>
+      <input type="text" id="f-nombre" placeholder="Ej: Valentina López" autocomplete="name">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label><i class="ti ti-calendar" aria-hidden="true"></i> Fecha</label>
+        <input type="date" id="f-fecha">
+      </div>
+      <div class="field">
+        <label><i class="ti ti-clock" aria-hidden="true"></i> Hora</label>
+        <input type="time" id="f-hora">
+      </div>
+    </div>
+    <div class="field">
+      <label><i class="ti ti-map-pin" aria-hidden="true"></i> Dirección del cliente</label>
+      <input type="text" id="f-dir" placeholder="Ej: Lavalle 890, Palermo">
+    </div>
+    <div class="field">
+      <label><i class="ti ti-scissors" aria-hidden="true"></i> Servicio</label>
+      <select id="f-servicio">
+        <option>Corte</option>
+        <option>Corte y color</option>
+        <option>Mechas / californianas</option>
+        <option>Peinado</option>
+        <option>Barba</option>
+        <option>Tintura completa</option>
+        <option>Keratina</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><i class="ti ti-id-badge" aria-hidden="true"></i> Estado</label>
+      <select id="f-status">
+        <option value="confirmado">Confirmado</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><i class="ti ti-notes" aria-hidden="true"></i> Notas</label>
+      <textarea id="f-notas" rows="2" placeholder="Alergias, preferencias, observaciones..."></textarea>
+    </div>
+    <button class="btn-red" onclick="guardarTurno()">Guardar turno</button>
+    <button class="btn-ghost" onclick="cerrarNuevo()">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div class="overlay" id="ov-detalle">
+  <div class="sheet" id="detalle-content"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ DATA ============
+let turnos = JSON.parse(localStorage.getItem('snipapp_turnos') || '[]');
+let notificaciones = JSON.parse(localStorage.getItem('snipapp_notifs') || '[]');
+let config = JSON.parse(localStorage.getItem('snipapp_config') || '{"notif_app":true,"notif_mail":true,"notif_1h":true,"notif_1d":false,"nombre":"","email":"","dir":""}');
+let filtroActual = 'todos';
+let deferredPrompt = null;
+
+function save() {
+  localStorage.setItem('snipapp_turnos', JSON.stringify(turnos));
+  localStorage.setItem('snipapp_notifs', JSON.stringify(notificaciones));
+  localStorage.setItem('snipapp_config', JSON.stringify(config));
+}
+
+// ============ HELPERS ============
+function initials(n) {
+  return n.split(' ').slice(0,2).map(w => w[0]).join('').toUpperCase();
+}
+
+const COLORS = [
+  ['#e8f5e9','#2e7d32'],['#e3f2fd','#1565c0'],['#fce4ec','#880e4f'],
+  ['#fff8e1','#e65100'],['#f3e5f5','#6a1b9a'],['#e0f7fa','#006064'],
+  ['#fff3e0','#bf360c'],['#f1f8e9','#33691e']
+];
+
+function colorFor(name) {
+  let h = 0;
+  for (let c of name) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+  return COLORS[h % COLORS.length];
+}
+
+function pillHtml(s) {
+  const m = {confirmado:['pill-ok','Confirmado'],pendiente:['pill-pend','Pendiente'],cancelado:['pill-cancel','Cancelado']};
+  const [cls,lab] = m[s] || ['pill-pend','Pendiente'];
+  return `<span class="pill ${cls}">${lab}</span>`;
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('es-AR', {weekday:'short', day:'numeric', month:'short'});
+}
+
+function isToday(dateStr) {
+  const hoy = new Date().toISOString().slice(0,10);
+  return dateStr === hoy;
+}
+
+function isThisWeek(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const now = new Date();
+  const start = new Date(now); start.setDate(now.getDate() - now.getDay());
+  const end = new Date(start); end.setDate(start.getDate() + 6);
+  return d >= start && d <= end;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+// ============ TABS ============
+const TAB_SCREENS = {inicio:'s-inicio',turnos:'s-turnos',notif:'s-notif',config:'s-config'};
+const TAB_BTNS = {inicio:'nb-inicio',turnos:'nb-turnos',notif:'nb-notif',config:'nb-config'};
+
+function goTab(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(TAB_SCREENS[name]).classList.add('active');
+  document.getElementById(TAB_BTNS[name]).classList.add('active');
+  const fab = document.getElementById('fab-btn');
+  fab.style.display = name === 'turnos' ? 'flex' : 'none';
+  if (name === 'inicio') renderInicio();
+  if (name === 'turnos') renderTurnos();
+  if (name === 'notif') { renderNotif(); clearNotifBadge(); }
+  if (name === 'config') renderConfig();
+}
+
+// ============ RENDER INICIO ============
+function renderInicio() {
+  const hoy = new Date().toISOString().slice(0,10);
+  const hoyTurnos = turnos.filter(t => t.fecha === hoy && t.status !== 'cancelado');
+  const semana = turnos.filter(t => isThisWeek(t.fecha) && t.status !== 'cancelado');
+  const pendientes = turnos.filter(t => t.status === 'pendiente');
+
+  document.getElementById('st-hoy').textContent = hoyTurnos.length;
+  document.getElementById('st-semana').textContent = semana.length;
+  document.getElementById('st-pend').textContent = pendientes.length;
+
+  const opts = {weekday:'long', day:'numeric', month:'long'};
+  const fechaHoy = new Date().toLocaleDateString('es-AR', opts);
+  document.getElementById('today-date').textContent = 'Hoy, ' + fechaHoy;
+  document.getElementById('today-count').textContent = hoyTurnos.length > 0 ? hoyTurnos.length + ' turno' + (hoyTurnos.length > 1 ? 's' : '') + ' programado' + (hoyTurnos.length > 1 ? 's' : '') : 'Sin turnos hoy';
+  document.getElementById('header-sub').textContent = config.nombre || 'Agenda de peluquería';
+
+  const prox = hoyTurnos.sort((a,b) => a.hora.localeCompare(b.hora)).find(t => t.hora >= new Date().toTimeString().slice(0,5));
+  document.getElementById('proximo-turno').textContent = prox ? prox.hora + ' — ' + prox.nombre.split(' ')[0] : 'Sin más turnos';
+
+  const cont = document.getElementById('lista-hoy');
+  if (hoyTurnos.length === 0) {
+    cont.innerHTML = `<div class="empty"><i class="ti ti-calendar-off"></i><p>No hay turnos hoy</p></div>`;
+    return;
+  }
+  cont.innerHTML = hoyTurnos.sort((a,b) => a.hora.localeCompare(b.hora)).map(t => turnoCardHtml(t)).join('');
+}
+
+// ============ RENDER TURNOS ============
+function renderTurnos() {
+  const q = (document.getElementById('search-input').value || '').toLowerCase();
+  let lista = turnos.filter(t => {
+    const matchQ = !q || t.nombre.toLowerCase().includes(q) || (t.dir||'').toLowerCase().includes(q);
+    const matchF = filtroActual === 'todos' || t.status === filtroActual;
+    return matchQ && matchF;
+  }).sort((a,b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+
+  const cont = document.getElementById('lista-turnos');
+  if (lista.length === 0) {
+    cont.innerHTML = `<div class="empty"><i class="ti ti-search-off"></i><p>No hay turnos</p></div>`;
+    return;
+  }
+  cont.innerHTML = lista.map(t => turnoCardHtml(t, true)).join('');
+}
+
+function turnoCardHtml(t, showDate=false) {
+  const [bg,col] = colorFor(t.nombre);
+  const ini = initials(t.nombre);
+  const addrHtml = t.dir ? `<div class="tcard-addr"><i class="ti ti-map-pin" style="font-size:13px;flex-shrink:0"></i>${t.dir}</div>` : '';
+  const notaHtml = t.notas ? `<div class="tcard-nota"><i class="ti ti-notes" style="font-size:13px;flex-shrink:0;margin-top:1px"></i>${t.notas}</div>` : '';
+  const fechaExtra = showDate ? ` · ${formatDate(t.fecha)}` : '';
+  return `<div class="tcard" onclick='abrirDetalle(${JSON.stringify(t.id)})'>
+    <div class="tcard-top">
+      <div class="avatar" style="background:${bg};color:${col}">${ini}</div>
+      <div class="tcard-info">
+        <div class="tcard-name">${t.nombre}</div>
+        <div class="tcard-meta"><i class="ti ti-clock" style="font-size:12px"></i>${t.hora}${fechaExtra} · ${t.servicio}</div>
+      </div>
+      ${pillHtml(t.status)}
+    </div>
+    ${addrHtml}${notaHtml}
+  </div>`;
+}
+
+function setFilter(f, el) {
+  filtroActual = f;
+  document.querySelectorAll('.fpill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderTurnos();
+}
+
+// ============ RENDER NOTIF ============
+function renderNotif() {
+  const cont = document.getElementById('lista-notif');
+  if (notificaciones.length === 0) {
+    cont.innerHTML = `<div class="empty"><i class="ti ti-bell-off"></i><p>Sin notificaciones</p></div>`;
+    return;
+  }
+  const iconos = {turno_nuevo:'ti-calendar-plus',recordatorio:'ti-clock',cancelado:'ti-x',mail:'ti-mail'};
+  const bgC = {turno_nuevo:'#e8f5e9',recordatorio:'#fff8e1',cancelado:'#ffebee',mail:'#e3f2fd'};
+  const colC = {turno_nuevo:'#2e7d32',recordatorio:'#e65100',cancelado:'#c62828',mail:'#1565c0'};
+  cont.innerHTML = notificaciones.slice().reverse().map(n => `
+    <div class="ncard">
+      <div class="nicon" style="background:${bgC[n.tipo]||'#f5f5f5'}">
+        <i class="ti ${iconos[n.tipo]||'ti-bell'}" style="color:${colC[n.tipo]||'#555'}"></i>
+      </div>
+      <div class="n-body">
+        <div class="n-title">${n.titulo}</div>
+        <div class="n-desc">${n.desc}</div>
+        <div class="n-time">${n.tiempo}</div>
+      </div>
+      ${n.unread ? '<div class="n-dot"></div>' : ''}
+    </div>`).join('');
+  notificaciones.forEach(n => n.unread = false);
+  save();
+}
+
+function addNotif(tipo, titulo, desc) {
+  notificaciones.push({ tipo, titulo, desc, tiempo: 'Ahora mismo', unread: true });
+  save();
+  updateNotifBadge();
+}
+
+function updateNotifBadge() {
+  const unread = notificaciones.filter(n => n.unread).length;
+  const badge = document.getElementById('notif-badge');
+  if (unread > 0) { badge.textContent = unread; badge.style.display = 'flex'; }
+  else badge.style.display = 'none';
+}
+
+function clearNotifBadge() {
+  document.getElementById('notif-badge').style.display = 'none';
+}
+
+// ============ CONFIG ============
+function renderConfig() {
+  document.getElementById('cfg-nombre').value = config.nombre || '';
+  document.getElementById('cfg-email').value = config.email || '';
+  document.getElementById('cfg-dir').value = config.dir || '';
+  ['app','mail','1h','1d'].forEach(k => {
+    const el = document.getElementById('tog-' + k);
+    if (el) { if(config['notif_'+k]) el.classList.add('on'); else el.classList.remove('on'); }
+  });
+  document.getElementById('total-guardados').textContent = 'Total de turnos guardados: ' + turnos.length;
+
+  const sec = document.getElementById('install-section');
+  const isInstalled = window.matchMedia('(display-mode: standalone)').matches;
+  if (isInstalled) {
+    sec.innerHTML = `<div class="card" style="display:flex;align-items:center;gap:10px"><i class="ti ti-circle-check" style="font-size:22px;color:#2e7d32"></i><span style="font-size:14px;color:var(--text-2)">App instalada correctamente en este dispositivo.</span></div>`;
+  } else {
+    sec.innerHTML = `<div class="install-banner">
+      <i class="ti ti-download"></i>
+      <div class="install-banner-text">
+        <p>Instalar SnipApp</p>
+        <p>Usala sin internet como app nativa</p>
+      </div>
+      <button class="install-btn" onclick="triggerInstall()">Instalar</button>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;color:var(--text-2);line-height:1.8">
+        <strong>¿Cómo instalar?</strong><br>
+        1. Abrí este archivo en Chrome (Android)<br>
+        2. Tocá el menú ⋮ arriba a la derecha<br>
+        3. Elegí <em>"Agregar a pantalla de inicio"</em><br>
+        4. ¡Listo! Aparece como app en tu celular
+      </div>
+    </div>`;
+  }
+}
+
+function toggleCfg(key, el) {
+  el.classList.toggle('on');
+  config[key] = el.classList.contains('on');
+  save();
+}
+
+function saveConfig() {
+  config.nombre = document.getElementById('cfg-nombre').value;
+  config.email = document.getElementById('cfg-email').value;
+  config.dir = document.getElementById('cfg-dir').value;
+  save();
+  showToast('Configuración guardada');
+  document.getElementById('header-sub').textContent = config.nombre || 'Agenda de peluquería';
+}
+
+function borrarTodo() {
+  if (!confirm('¿Seguro que querés borrar todos los turnos? Esta acción no se puede deshacer.')) return;
+  turnos = [];
+  save();
+  renderConfig();
+  showToast('Todos los turnos eliminados');
+}
+
+// ============ NUEVO TURNO ============
+function abrirNuevo() {
+  document.getElementById('form-title').textContent = 'Nuevo turno';
+  document.getElementById('edit-id').value = '';
+  document.getElementById('f-nombre').value = '';
+  document.getElementById('f-fecha').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-hora').value = '';
+  document.getElementById('f-dir').value = '';
+  document.getElementById('f-servicio').value = 'Corte';
+  document.getElementById('f-status').value = 'confirmado';
+  document.getElementById('f-notas').value = '';
+  document.getElementById('ov-nuevo').classList.add('open');
+}
+
+function cerrarNuevo() {
+  document.getElementById('ov-nuevo').classList.remove('open');
+}
+
+function guardarTurno() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  if (!nombre) { showToast('Ingresá el nombre del cliente'); return; }
+  const fecha = document.getElementById('f-fecha').value;
+  if (!fecha) { showToast('Elegí una fecha'); return; }
+  const hora = document.getElementById('f-hora').value;
+  if (!hora) { showToast('Elegí una hora'); return; }
+
+  const editId = document.getElementById('edit-id').value;
+  const t = {
+    id: editId || Date.now().toString(),
+    nombre,
+    fecha,
+    hora,
+    dir: document.getElementById('f-dir').value.trim(),
+    servicio: document.getElementById('f-servicio').value,
+    status: document.getElementById('f-status').value,
+    notas: document.getElementById('f-notas').value.trim()
+  };
+
+  if (editId) {
+    const idx = turnos.findIndex(x => x.id === editId);
+    if (idx >= 0) turnos[idx] = t;
+    showToast('Turno actualizado');
+    addNotif('turno_nuevo', 'Turno editado — ' + nombre, formatDate(fecha) + ' ' + hora + ' · ' + t.servicio);
+  } else {
+    turnos.push(t);
+    showToast('Turno de ' + nombre + ' guardado');
+    addNotif('turno_nuevo', 'Nuevo turno — ' + nombre, formatDate(fecha) + ' ' + hora + ' · ' + t.servicio);
+    if (config.notif_mail && config.email) {
+      addNotif('mail', 'Recordatorio programado', 'Se enviará recordatorio a ' + config.email);
+    }
+  }
+
+  save();
+  cerrarNuevo();
+  renderTurnos();
+  renderInicio();
+}
+
+// ============ DETALLE ============
+function abrirDetalle(id) {
+  const t = turnos.find(x => x.id == id);
+  if (!t) return;
+  const [bg,col] = colorFor(t.nombre);
+  const ini = initials(t.nombre);
+  const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.dir || t.nombre);
+  const mapHtml = t.dir ? `
+    <a href="${mapsUrl}" class="map-preview" target="_blank" rel="noopener">
+      <i class="ti ti-map"></i>
+      <span>Ver en Google Maps</span>
+      <small>Toca para abrir el mapa</small>
+    </a>` : '';
+
+  const notaHtml = t.notas ? `
+    <div style="background:var(--bg);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text-2);font-style:italic;margin-top:10px;line-height:1.5">
+      <i class="ti ti-notes" style="font-size:13px;margin-right:4px"></i>${t.notas}
+    </div>` : '';
+
+  document.getElementById('detalle-content').innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="detail-av-wrap">
+      <div class="detail-av" style="background:${bg};color:${col}">${ini}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:18px;font-weight:600;color:var(--text)">${t.nombre}</div>
+        <div style="font-size:13px;color:var(--text-2);margin-top:3px">${t.hora} · ${formatDate(t.fecha)}</div>
+        <div style="margin-top:5px">${pillHtml(t.status)}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Servicio</div>
+      <div style="font-size:15px;color:var(--text)">${t.servicio}</div>
+    </div>
+    ${t.dir ? `<div class="card" style="margin-top:-2px">
+      <div style="font-size:12px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Dirección</div>
+      <div style="font-size:14px;color:var(--text)">${t.dir}</div>
+      ${mapHtml}
+    </div>` : ''}
+    ${notaHtml}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+      <button class="btn-ghost" onclick="editarTurno('${t.id}')"><i class="ti ti-edit"></i> Editar</button>
+      <button class="btn-ghost" onclick="enviarRecordatorio('${t.nombre}')"><i class="ti ti-mail"></i> Recordatorio</button>
+    </div>
+    <button class="btn-danger" onclick="eliminarTurno('${t.id}')"><i class="ti ti-trash"></i> Eliminar turno</button>
+    <button class="btn-ghost" onclick="cerrarDetalle()">Cerrar</button>
+  `;
+  document.getElementById('ov-detalle').classList.add('open');
+}
+
+function cerrarDetalle() {
+  document.getElementById('ov-detalle').classList.remove('open');
+}
+
+function editarTurno(id) {
+  const t = turnos.find(x => x.id == id);
+  if (!t) return;
+  cerrarDetalle();
+  setTimeout(() => {
+    document.getElementById('form-title').textContent = 'Editar turno';
+    document.getElementById('edit-id').value = t.id;
+    document.getElementById('f-nombre').value = t.nombre;
+    document.getElementById('f-fecha').value = t.fecha;
+    document.getElementById('f-hora').value = t.hora;
+    document.getElementById('f-dir').value = t.dir || '';
+    document.getElementById('f-servicio').value = t.servicio;
+    document.getElementById('f-status').value = t.status;
+    document.getElementById('f-notas').value = t.notas || '';
+    document.getElementById('ov-nuevo').classList.add('open');
+  }, 200);
+}
+
+function eliminarTurno(id) {
+  if (!confirm('¿Eliminar este turno?')) return;
+  turnos = turnos.filter(t => t.id != id);
+  save();
+  cerrarDetalle();
+  renderTurnos();
+  renderInicio();
+  showToast('Turno eliminado');
+}
+
+function enviarRecordatorio(nombre) {
+  addNotif('mail', 'Recordatorio enviado', 'Para el turno de ' + nombre);
+  renderNotif();
+  showToast('Recordatorio registrado para ' + nombre);
+}
+
+// ============ PWA INSTALL ============
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+function triggerInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r => {
+      if (r.outcome === 'accepted') showToast('¡App instalada!');
+      deferredPrompt = null;
+    });
+  } else {
+    showToast('Usá Chrome → menú ⋮ → "Agregar a pantalla de inicio"');
+  }
+}
+
+// ============ CLOSE OVERLAYS ON BG CLICK ============
+document.getElementById('ov-nuevo').addEventListener('click', function(e) {
+  if (e.target === this) cerrarNuevo();
+});
+document.getElementById('ov-detalle').addEventListener('click', function(e) {
+  if (e.target === this) cerrarDetalle();
+});
+
+// ============ INIT ============
+renderInicio();
+updateNotifBadge();
+document.getElementById('fab-btn').style.display = 'none';
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
